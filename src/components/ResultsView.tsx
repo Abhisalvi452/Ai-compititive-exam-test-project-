@@ -1,3 +1,4 @@
+import { callLocalAiTutor, hasUsableLocalAiConfig, loadLocalAiConfig } from "../utils/localAiClient";
 import { CheckCircle2, Loader2, MinusCircle, Printer, RotateCcw, Sparkles, XCircle } from "lucide-react";
 import { useState } from "react";
 import type {
@@ -37,6 +38,18 @@ export function ResultsView({
       const breakdownLines = attempt.subjectBreakdown
         .map((s) => `- ${s.subject}: ${s.correct}/${s.attempted} correct (${s.accuracyPercent}% accuracy, ${s.marksEarned.toFixed(1)}/${s.maxMarks} marks)`)
         .join("\n");
+      const localCfg = loadLocalAiConfig();
+      if (hasUsableLocalAiConfig(localCfg)) {
+        const localRes = await callLocalAiTutor({
+          workflow: "doubt_solver",
+          targetExam: attempt.exam,
+          language,
+          prompt: `Analyze my ${attempt.exam} mock test "${attempt.testTitle}" attempt and give concise coaching on weak areas, time management, negative marking mistakes, and next revision plan:\nScore: ${attempt.score.toFixed(2)}/${attempt.maxMarks} (${attempt.percentage}%)\nAccuracy: ${attempt.accuracyPercent}%\nNegative Deduction: -${attempt.negativeDeduction.toFixed(2)}\nTime Taken: ${formatTimer(attempt.timeTakenSeconds)}\nRight/Wrong/Skip: ${attempt.correct}/${attempt.wrong}/${attempt.unanswered}\nSubject Breakdown:\n${breakdownLines}`,
+          config: localCfg,
+        });
+        setAiAnalysis(localRes.text);
+        return;
+      }
       const res = await fetch("/api/ai/tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -1,3 +1,4 @@
+import { PdfNotebookPanel } from "./PdfNotebookPanel";
 import {
   Check,
   Clock,
@@ -323,6 +324,7 @@ export function AiTutorView({
 
   return (
     <div className="space-y-6">
+      <PdfNotebookPanel language={language} />
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E6EC] pb-5 dark:border-[#1F2937]">
         <div className="space-y-1.5">
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#111827] dark:text-[#F8FAFC]">

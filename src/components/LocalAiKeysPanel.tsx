@@ -1,4 +1,4 @@
-import { CheckCircle2, Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
+import { BookOpen, CheckCircle2, Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   clearLocalAiConfig,
@@ -12,6 +12,7 @@ import {
 export function LocalAiKeysPanel() {
   const [config, setConfig] = useState<LocalAiConfig>(() => loadLocalAiConfig());
   const [showKey, setShowKey] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const activeMeta =
@@ -34,7 +35,7 @@ export function LocalAiKeysPanel() {
 
   const handleSave = () => {
     saveLocalAiConfig(config);
-    setSavedNotice("Saved locally in this device's browser/app storage.");
+    setSavedNotice("Saved locally on this device.");
   };
 
   const handleClear = () => {
@@ -52,7 +53,7 @@ export function LocalAiKeysPanel() {
             Local AI API Keys (Claude & Free Models)
           </h2>
           <p className="mt-0.5 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
-            Keys are stored only on this device in <code className="font-mono">localStorage</code> and sent directly to your chosen provider — ideal for standalone Android APKs without a backend server.
+            Keys stay on this device in <code className="font-mono">localStorage</code> and power AI Tutor, Exam Hints, Results Coaching, and the PDF Notebook Studio.
           </p>
         </div>
 
@@ -66,13 +67,13 @@ export function LocalAiKeysPanel() {
               saveLocalAiConfig(next);
               setSavedNotice(
                 e.target.checked
-                  ? "Local API key mode enabled for AI Tutor."
+                  ? "Local API key mode enabled across AI features."
                   : "Switched back to server gateway (/api/v1/ai/tutor).",
               );
             }}
             className="accent-[#1D4ED8]"
           />
-          Use Local Key in AI Tutor
+          Use Local Key in App
         </label>
       </div>
 
@@ -150,7 +151,7 @@ export function LocalAiKeysPanel() {
             htmlFor="local-ai-model"
             className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB]"
           >
-            Model Name
+            Model Name / ID
           </label>
           <input
             id="local-ai-model"
@@ -186,6 +187,7 @@ export function LocalAiKeysPanel() {
         )}
       </div>
 
+      {/* Actions */}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -194,6 +196,14 @@ export function LocalAiKeysPanel() {
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
           Save Keys Locally
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowGuide((g) => !g)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs font-medium text-[#374151] cursor-pointer hover:bg-[#F9FAFB] dark:border-[#374151] dark:text-[#D1D5DB] dark:hover:bg-[#1F2937]"
+        >
+          <BookOpen className="h-3.5 w-3.5" />
+          {showGuide ? "Hide Setup Guide" : "Setup Guide"}
         </button>
         <button
           type="button"
@@ -209,6 +219,21 @@ export function LocalAiKeysPanel() {
           </span>
         )}
       </div>
+
+      {/* Collapsible Step-by-Step Setup Guide */}
+      {showGuide && (
+        <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/70 p-4 text-xs text-[#1E3A8A] dark:border-[#1E40AF] dark:bg-[#1E3A8A]/20 dark:text-[#BFDBFE]">
+          <p className="font-semibold">How to set up {activeMeta.label}</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            {activeMeta.setupSteps.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+          <p className="mt-2 text-[11px] opacity-85">
+            Tip: For direct PDF uploads in the AI Tutor Notebook Studio, choose <strong>Google Gemini</strong> (free tier) and keep the model as <code>gemini-2.5-flash</code>.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

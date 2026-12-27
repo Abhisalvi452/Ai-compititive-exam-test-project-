@@ -15,32 +15,25 @@ export interface LocalAiProviderMeta {
   baseUrl?: string;
   docsUrl: string;
   notes: string;
+  setupSteps: string[];
 }
 
 export const LOCAL_AI_PROVIDERS: LocalAiProviderMeta[] = [
   {
-    id: "anthropic",
-    label: "Claude (Anthropic)",
-    badge: "Bring Your Key",
-    defaultModel: "claude-sonnet-4-20250514",
-    suggestedModels: [
-      "claude-sonnet-4-20250514",
-      "claude-3-5-haiku-20241022",
-      "claude-3-7-sonnet-20250219",
-    ],
-    keyPlaceholder: "sk-ant-api03-...",
-    docsUrl: "https://console.anthropic.com/settings/keys",
-    notes: "Direct browser/APK requests use Anthropic's direct-browser-access header.",
-  },
-  {
     id: "gemini",
     label: "Google Gemini",
-    badge: "Free Tier",
+    badge: "Free Tier + PDF",
     defaultModel: "gemini-2.5-flash",
     suggestedModels: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
     keyPlaceholder: "AIzaSy...",
     docsUrl: "https://aistudio.google.com/apikey",
-    notes: "Free tier available via Google AI Studio API key.",
+    notes: "Best free option for competitive exams & direct PDF analysis.",
+    setupSteps: [
+      "Open Google AI Studio and sign in with Gmail.",
+      "Tap 'Get API key' → 'Create API key'.",
+      "Copy the key (starts with AIza...) and paste above.",
+      "Keep model as gemini-2.5-flash (supports direct PDF upload).",
+    ],
   },
   {
     id: "groq",
@@ -56,6 +49,12 @@ export const LOCAL_AI_PROVIDERS: LocalAiProviderMeta[] = [
     baseUrl: "https://api.groq.com/openai/v1",
     docsUrl: "https://console.groq.com/keys",
     notes: "Very fast free-tier inference for open models like Llama 3.3.",
+    setupSteps: [
+      "Sign in at console.groq.com with Google or Email.",
+      "Go to API Keys → 'Create API Key'.",
+      "Copy the key (starts with gsk_...) and paste above.",
+      "Base URL is already pre-filled: https://api.groq.com/openai/v1",
+    ],
   },
   {
     id: "openrouter",
@@ -71,6 +70,30 @@ export const LOCAL_AI_PROVIDERS: LocalAiProviderMeta[] = [
     baseUrl: "https://openrouter.ai/api/v1",
     docsUrl: "https://openrouter.ai/keys",
     notes: "One key for many :free models including Llama, Gemma, and DeepSeek.",
+    setupSteps: [
+      "Sign in at openrouter.ai and open Keys.",
+      "Create a new key (no card needed for :free models).",
+      "Pick any model ending in ':free' (e.g. deepseek/deepseek-r1:free).",
+    ],
+  },
+  {
+    id: "anthropic",
+    label: "Claude (Anthropic)",
+    badge: "Bring Your Key",
+    defaultModel: "claude-sonnet-4-20250514",
+    suggestedModels: [
+      "claude-sonnet-4-20250514",
+      "claude-3-5-haiku-20241022",
+      "claude-3-7-sonnet-20250219",
+    ],
+    keyPlaceholder: "sk-ant-api03-...",
+    docsUrl: "https://console.anthropic.com/settings/keys",
+    notes: "Direct browser/APK requests use Anthropic's direct-browser-access header.",
+    setupSteps: [
+      "Open console.anthropic.com → Settings → API Keys.",
+      "Create a key (starts with sk-ant-...) and add billing credits.",
+      "Paste the key above and select claude-sonnet-4-20250514 or haiku.",
+    ],
   },
   {
     id: "custom",
@@ -82,6 +105,11 @@ export const LOCAL_AI_PROVIDERS: LocalAiProviderMeta[] = [
     baseUrl: "http://localhost:11434/v1",
     docsUrl: "https://ollama.com/",
     notes: "Works with Ollama, LM Studio, Hugging Face, DeepSeek, Mistral, or Together AI.",
+    setupSteps: [
+      "Enter the provider's OpenAI-compatible Base URL (must end with /v1).",
+      "Enter the exact Model ID supported by that provider.",
+      "Add API Key (leave blank only for local Ollama/LM Studio).",
+    ],
   },
 ];
 
@@ -191,11 +219,11 @@ export interface LocalTutorResponse {
   latencyMs: number;
 }
 
-export async function callLocalAiTutor(params: {
-  workflow: string;
-  prompt: string;
-  targetExam: string;
-  language: "en" | "hi";
+export async function callLocalAiPrompt(params: {
+  systemPrompt: string;
+  userPrompt: string;
+  pdfBase64?: string;
+  pdfMimeType?: string;
   config?: LocalAiConfig;
 }): Promise<LocalTutorResponse> {
   const config = params.config ?? loadLocalAiConfig();
@@ -205,14 +233,6 @@ export async function callLocalAiTutor(params: {
   if (provider !== "custom" && !entry.apiKey.trim()) {
     throw new Error(`No local API key configured for ${provider}. Add it in Settings.`);
   }
-
-  const baseInstruction =
-    WORKFLOW_SYSTEM_PROMPTS[params.workflow] ?? WORKFLOW_SYSTEM_PROMPTS.doubt_solver;
-  const langLine =
-    params.language === "hi"
-      ? "Respond in clear, natural Hindi (keeping key English technical terms in parentheses)."
-      : "Respond in crisp, clear English suited for Indian competitive exam aspirants.";
-  const systemPrompt = `${baseInstruction}\nTarget exam: ${params.targetExam}.\n${langLine}`;
 
   const startedAt = Date.now();
   let text = "";
@@ -228,9 +248,9 @@ export async function callLocalAiTutor(params: {
       },
       body: JSON.stringify({
         model: entry.model.trim() || "claude-sonnet-4-20250514",
-        max_tokens: 1200,
-        system: systemPrompt,
-        messages: [{ role: "user", content: params.prompt }],
+        max_tokens: 1600,
+        system: params.systemPrompt,
+        messages: [{ role: "user", content: params.userPrompt }],
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -246,12 +266,21 @@ export async function callLocalAiTutor(params: {
   } else if (provider === "gemini") {
     const modelId = encodeURIComponent(entry.model.trim() || "gemini-2.5-flash");
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(entry.apiKey.trim())}`;
+    const userParts: Array<Record<string, unknown>> = [{ text: params.userPrompt }];
+    if (params.pdfBase64) {
+      userParts.unshift({
+        inline_data: {
+          mime_type: params.pdfMimeType || "application/pdf",
+          data: params.pdfBase64,
+        },
+      });
+    }
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: params.prompt }] }],
+        system_instruction: { parts: [{ text: params.systemPrompt }] },
+        contents: [{ role: "user", parts: userParts }],
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -263,7 +292,6 @@ export async function callLocalAiTutor(params: {
         ?.map((p: { text?: string }) => p.text || "")
         .join("\n") ?? "";
   } else {
-    // OpenAI-compatible: Groq, OpenRouter, or Custom (Ollama, LM Studio, HF, Mistral, etc.)
     const rawBase =
       entry.baseUrl?.trim() ||
       LOCAL_AI_PROVIDERS.find((p) => p.id === provider)?.baseUrl ||
@@ -283,8 +311,8 @@ export async function callLocalAiTutor(params: {
       body: JSON.stringify({
         model: entry.model.trim(),
         messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: params.prompt },
+          { role: "system", content: params.systemPrompt },
+          { role: "user", content: params.userPrompt },
         ],
       }),
     });
@@ -306,4 +334,25 @@ export async function callLocalAiTutor(params: {
     text,
     latencyMs: Date.now() - startedAt,
   };
+}
+
+export async function callLocalAiTutor(params: {
+  workflow: string;
+  prompt: string;
+  targetExam: string;
+  language: "en" | "hi";
+  config?: LocalAiConfig;
+}): Promise<LocalTutorResponse> {
+  const baseInstruction =
+    WORKFLOW_SYSTEM_PROMPTS[params.workflow] ?? WORKFLOW_SYSTEM_PROMPTS.doubt_solver;
+  const langLine =
+    params.language === "hi"
+      ? "Respond in clear, natural Hindi (keeping key English technical terms in parentheses)."
+      : "Respond in crisp, clear English suited for Indian competitive exam aspirants.";
+  const systemPrompt = `${baseInstruction}\nTarget exam: ${params.targetExam}.\n${langLine}`;
+  return callLocalAiPrompt({
+    systemPrompt,
+    userPrompt: params.prompt,
+    config: params.config,
+  });
 }

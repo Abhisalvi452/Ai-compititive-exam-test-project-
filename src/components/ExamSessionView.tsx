@@ -1,3 +1,4 @@
+import { callLocalAiTutor, hasUsableLocalAiConfig, loadLocalAiConfig } from "../utils/localAiClient";
 import {
   Bookmark,
   Calculator,
@@ -612,6 +613,21 @@ export function ExamSessionView({
                       if (hintsByQ[currentQuestion.id]) return;
                       setHintLoading(true);
                       try {
+                        const localCfg = loadLocalAiConfig();
+                        if (hasUsableLocalAiConfig(localCfg)) {
+                          const localRes = await callLocalAiTutor({
+                            workflow: "doubt_solver",
+                            prompt: `Give ONLY a 1-sentence subtle hint (do NOT reveal the final option letter or answer) for this ${currentQuestion.exam} MCQ:\n${currentQuestion.stem[language]}`,
+                            targetExam: currentQuestion.exam,
+                            language,
+                            config: localCfg,
+                          });
+                          setHintsByQ((prev) => ({
+                            ...prev,
+                            [currentQuestion.id]: localRes.text.slice(0, 320),
+                          }));
+                          return;
+                        }
                         const res = await fetch("/api/ai/tutor", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
