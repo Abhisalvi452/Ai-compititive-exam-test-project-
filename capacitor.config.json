@@ -1,0 +1,8 @@
+{
+  "appId": "com.ailearnpractice.examstudio",
+  "appName": "AI Exam Studio Pro",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AI Exam Studio Pro",
+  "description": "Offline-first competitive exam preparation studio with a full mock test engine, bilingual study packs, and calibrated Gemini Decision 2 question auditing and rubric grading.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
