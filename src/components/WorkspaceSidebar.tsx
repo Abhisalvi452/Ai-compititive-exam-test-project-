@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   Newspaper,
   Search,
+  Send,
   Settings,
   ShieldCheck,
 } from "lucide-react";
@@ -51,6 +52,7 @@ export function WorkspaceSidebar({
       label: language === "hi" ? "अध्ययन" : "Study",
       items: [
         { id: "dashboard", label: "Dashboard", labelHi: "डैशबोर्ड", icon: LayoutDashboard },
+        { id: "quizbot", label: "QuizBot Cloud", labelHi: "क्विज़बॉट क्लाउड", icon: Send },
         { id: "journey", label: "Study Journey", labelHi: "अध्ययन यात्रा", icon: Compass },
         { id: "exams", label: "All Exams", labelHi: "सभी परीक्षाएं", icon: GraduationCap },
         { id: "tests", label: "Mock Tests", labelHi: "मॉक टेस्ट", icon: ClipboardCheck },

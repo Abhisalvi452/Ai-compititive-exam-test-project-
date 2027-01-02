@@ -23,6 +23,7 @@ export type AppView =
   | "grader"
   | "analytics"
   | "cms"
+  | "quizbot"
   | "inbox"
   | "settings"
   | "exam_session"

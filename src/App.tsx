@@ -81,6 +81,7 @@ import { CurrentAffairsView } from "./components/CurrentAffairsView";
 import { FlashcardsView } from "./components/FlashcardsView";
 import { AnalyticsView } from "./components/AnalyticsView";
 import { AdminCmsView } from "./components/AdminCmsView";
+import { QuizBotHubView } from "./components/QuizBotHubView";
 import { NotificationsView } from "./components/NotificationsView";
 import { SettingsVaultView } from "./components/SettingsVaultView";
 
@@ -1186,6 +1187,8 @@ export default function App() {
               onStartRevisionTests={() => navigate("tests")}
             />
           )}
+
+          {view === "quizbot" && <QuizBotHubView />}
 
           {view === "cms" && (
             <AdminCmsView
