@@ -21,6 +21,7 @@ export function TopNav({
 
   const navItems: Array<{ id: AppView; label: string }> = [
     { id: "dashboard", label: copy.nav.dashboard },
+    { id: "quizbot", label: language === "hi" ? "क्विज़बॉट" : "QuizBot" },
     { id: "tests", label: copy.nav.tests },
     { id: "tutor", label: language === "hi" ? "AI ट्यूटर" : "AI Tutor" },
     { id: "lab", label: copy.nav.lab },
